@@ -1,0 +1,10 @@
+{
+    "0": "cataract",
+    "1": "diabetic_retinopathy",
+    "2": "glaucoma",
+    "3": "hypertension",
+    "4": "multi_disease",
+    "5": "myopia",
+    "6": "normal",
+    "7": "other"
+}

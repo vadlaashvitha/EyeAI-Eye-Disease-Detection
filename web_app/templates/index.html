@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EyeAI Professional | Institutional Diagnostic Portal</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-eye"></i>
+                <span>EYEAI PRO</span>
+            </div>
+            <nav class="nav-links">
+                <button class="nav-item active" onclick="switchSection('dashboard', this)">
+                    <i class="fa-solid fa-microscope"></i> Diagnostic Console
+                </button>
+                <button class="nav-item" onclick="loadHistory(this)">
+                    <i class="fa-solid fa-folder-open"></i> Patient Records
+                </button>
+                <button class="nav-item" onclick="switchSection('settings', this)">
+                    <i class="fa-solid fa-sliders"></i> System Protocol
+                </button>
+            </nav>
+            <div class="sidebar-foot">
+                <div class="status-box">
+                    <div class="pulse"></div>
+                    <div>
+                        <strong>System Online</strong>
+                        <small>Institutional v8.0.0</small>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-view">
+            <!-- Dashboard Section -->
+            <section id="sec-dashboard" class="view-state active">
+                <header class="view-header">
+                    <div>
+                        <h1>Diagnostic Workflow</h1>
+                        <p>End-to-end retinal pathology screening protocol</p>
+                    </div>
+                    <button class="btn-solid" style="width: auto; padding: 0.75rem 1.5rem;" onclick="resetWorkflow()">
+                        <i class="fa-solid fa-plus"></i> New Examination
+                    </button>
+                </header>
+
+                <div class="diagnostic-workflow">
+                    <!-- Left: Patient Registration -->
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-user-doctor"></i> Patient Registration
+                        </div>
+                        <div class="card-body">
+                            <form id="exam-form">
+                                <div class="form-group">
+                                    <label>Legal Full Name</label>
+                                    <input type="text" id="p-name" placeholder="John Doe" required>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Age</label>
+                                        <input type="number" id="p-age" placeholder="0-120" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Gender</label>
+                                        <select id="p-gender">
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Non-Binary">Other</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Insurance / Patient ID</label>
+                                    <input type="text" id="p-pid" placeholder="ID-0000" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Eye Side</label>
+                                    <div class="eye-selector">
+                                        <label class="eye-option active" id="opt-od" onclick="selectEye('OD')">
+                                            <input type="radio" name="eye_side" value="Right Eye (OD)" checked>
+                                            <i class="fa-solid fa-circle-check"></i>
+                                            <span>Right Eye (OD)</span>
+                                        </label>
+                                        <label class="eye-option" id="opt-os" onclick="selectEye('OS')">
+                                            <input type="radio" name="eye_side" value="Left Eye (OS)">
+                                            <i class="fa-regular fa-circle"></i>
+                                            <span>Left Eye (OS)</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Exam Date</label>
+                                    <input type="date" id="p-date" required>
+                                </div>
+
+                                <div class="drop-zone" id="drop-area">
+                                    <input type="file" id="image-in" accept="image/*" hidden>
+                                    <div class="prompt">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                                        <b>Upload Retinal Scan</b>
+                                        <small>High-resolution JPG or PNG fundus image</small>
+                                    </div>
+                                    <div class="preview-wrap" id="p-wrap">
+                                        <img id="img-preview" src="">
+                                        <button type="button" class="remove-btn" onclick="clearImage(event)">
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button type="submit" id="analyze-btn" class="btn-solid" disabled>
+                                    <i class="fa-solid fa-brain"></i> Initialize AI Analysis
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Right: Diagnostic Summary -->
+                    <div class="card" id="results-card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-chart-line"></i> Diagnostic Summary
+                        </div>
+                        <div class="card-body">
+                            <!-- State 1: Placeholder -->
+                            <div id="res-empty" class="view-state active" style="text-align: center; padding: 5rem 0;">
+                                <i class="fa-solid fa-stethoscope"
+                                    style="font-size: 3.5rem; color: var(--primary); margin-bottom: 1.5rem; opacity: 0.6;"></i>
+                                <h3>Awaiting Scan Input</h3>
+                                <p style="color: var(--text-muted);">Configure patient identity and upload a fundus
+                                    image to begin analysis</p>
+                            </div>
+
+                            <!-- State 2: Loading -->
+                            <div id="res-loading" class="view-state">
+                                <div class="loader-view">
+                                    <div class="spinner"></div>
+                                    <h3>Clinical Evaluation In Progress</h3>
+                                    <p>Verifying Morphology • Localizing Pathology • Generating Report</p>
+                                </div>
+                            </div>
+
+                            <!-- State 3: Analysis Success -->
+                            <div id="res-success" class="view-state">
+                                <!-- Primary Diagnosis Header -->
+                                <div class="result-header" id="res-header">
+                                    <div>
+                                        <span class="diag-label">Primary Pathological Impression</span>
+                                        <span id="res-diag" class="diag-value">NORMAL RETINA</span>
+                                        <div id="eye-badge"
+                                            style="margin-top: 0.75rem; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.875rem; background: var(--bg-accent); border-radius: 0.5rem; font-size: 0.85rem; border: 1px solid var(--border);">
+                                            <i class="fa-solid fa-eye"></i>
+                                            <span id="eye-side-display">Right Eye (OD)</span>
+                                        </div>
+                                    </div>
+                                    <div class="conf-wrap">
+                                        <span class="diag-label">Model Reliability</span>
+                                        <div class="conf-ring" id="conf-gauge">
+                                            <svg width="120" height="120">
+                                                <defs>
+                                                    <!-- Default Blue Gradient -->
+                                                    <linearGradient id="gradient-moderate" x1="0%" y1="0%" x2="100%"
+                                                        y2="100%">
+                                                        <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:1" />
+                                                        <stop offset="100%" style="stop-color:#2563eb;stop-opacity:1" />
+                                                    </linearGradient>
+                                                    <!-- Green Gradient for Normal -->
+                                                    <linearGradient id="gradient-normal" x1="0%" y1="0%" x2="100%"
+                                                        y2="100%">
+                                                        <stop offset="0%" style="stop-color:#10b981;stop-opacity:1" />
+                                                        <stop offset="100%" style="stop-color:#059669;stop-opacity:1" />
+                                                    </linearGradient>
+                                                    <!-- Red Gradient for Critical -->
+                                                    <linearGradient id="gradient-critical" x1="0%" y1="0%" x2="100%"
+                                                        y2="100%">
+                                                        <stop offset="0%" style="stop-color:#ef4444;stop-opacity:1" />
+                                                        <stop offset="100%" style="stop-color:#dc2626;stop-opacity:1" />
+                                                    </linearGradient>
+                                                </defs>
+                                                <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+                                                <circle class="ring-progress" cx="60" cy="60" r="52"
+                                                    stroke-dasharray="327" stroke-dashoffset="327" id="progress-circle"
+                                                    style="stroke: url(#gradient-moderate);">
+                                                </circle>
+                                            </svg>
+                                            <span class="conf-text" id="res-conf">99%</span>
+                                        </div>
+                                        <div class="status-badge high-confidence" id="conf-badge">
+                                            <i class="fa-solid fa-shield-check"></i>
+                                            <span>HIGH CONFIDENCE</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Top 3 Predictions Panel -->
+                                <div class="predictions-panel">
+                                    <h4><i class="fa-solid fa-ranking-star"></i> Top 3 Differential Diagnoses</h4>
+                                    <div id="top-predictions">
+                                        <!-- Populated by JavaScript -->
+                                    </div>
+                                </div>
+
+                                <!-- Image Comparison -->
+                                <div class="image-split">
+                                    <div class="v-box">
+                                        <span><i class="fa-solid fa-image"></i> Original Acquisition</span>
+                                        <img id="res-img-orig" src="">
+                                    </div>
+                                    <div class="v-box">
+                                        <span><i class="fa-solid fa-fire"></i> Activation Mapping (Grad-CAM)</span>
+                                        <img id="res-img-heat" src="">
+                                    </div>
+                                </div>
+
+                                <!-- Clinical Details -->
+                                <div class="kb-details">
+                                    <div class="info-block">
+                                        <strong><i class="fa-solid fa-magnifying-glass"></i> Ocular Findings</strong>
+                                        <p id="res-findings"></p>
+                                    </div>
+                                    <div class="info-block">
+                                        <strong><i class="fa-solid fa-dna"></i> Pathological Etiology</strong>
+                                        <p id="res-etiology"></p>
+                                    </div>
+                                    <div class="info-block">
+                                        <strong><i class="fa-solid fa-virus"></i> Primary Causes</strong>
+                                        <p id="res-causes"></p>
+                                    </div>
+                                    <div class="info-block">
+                                        <strong><i class="fa-solid fa-triangle-exclamation"></i> Prognostic
+                                            Risk</strong>
+                                        <p id="res-risk"></p>
+                                    </div>
+                                    <div class="info-block">
+                                        <strong><i class="fa-solid fa-clipboard-check"></i> Tactical Plan</strong>
+                                        <p id="res-plan"></p>
+                                    </div>
+                                    <div class="info-block">
+                                        <strong><i class="fa-solid fa-shield-halved"></i> Clinical Precautions</strong>
+                                        <p id="res-precautions"></p>
+                                    </div>
+                                    <div class="info-block"
+                                        style="background: #0f1419; border: 1px dashed #334155; padding: 1rem; margin-top: 1rem; border-radius: 8px; border-left: 3px solid #475569;">
+                                        <strong
+                                            style="color: #64748b; display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem;">
+                                            <i class="fa-solid fa-microchip"></i> FORENSIC PREDICTION DATA
+                                        </strong>
+                                        <div
+                                            style="font-family: 'Courier New', monospace; font-size: 0.75rem; margin-top: 0.5rem; color: #64748b; line-height: 1.4;">
+                                            <div style="margin-bottom: 0.2rem;">RAW_CLASS_INDEX: <span id="res-raw-idx"
+                                                    style="color: #0ea5e9; font-weight: bold;"></span></div>
+                                            <div
+                                                style="margin-bottom: 0.4rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                                <span class="badge" id="m-brightness"
+                                                    style="background: #1e293b; color: #94a3b8; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px;">B:
+                                                    --</span>
+                                                <span class="badge" id="m-contrast"
+                                                    style="background: #1e293b; color: #94a3b8; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px;">C:
+                                                    --</span>
+                                                <span class="badge" id="m-sharpness"
+                                                    style="background: #1e293b; color: #94a3b8; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px;">S:
+                                                    --</span>
+                                            </div>
+                                            <div>PROBABILITY_VECTOR:</div>
+                                            <div id="res-raw-probs"
+                                                style="word-break: break-all; color: #94a3b8; margin-top: 0.2rem; background: #0a0e1a; padding: 0.4rem; border-radius: 4px; border: 1px solid #1e293b;">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <a id="pdf-link" href="#" class="btn-solid btn-download" target="_blank">
+                                    <i class="fa-solid fa-file-pdf"></i> Download Diagnostic Report
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Patient Records Section -->
+            <section id="sec-records" class="view-state">
+                <header class="view-header">
+                    <h1>Patient Registry</h1>
+                    <p>Historical diagnostic examinations and clinical records</p>
+                </header>
+                <div class="card">
+                    <div class="card-body">
+                        <div id="history-container" class="h-list">
+                            <!-- Rows populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="sec-settings" class="view-state">
+                <header class="view-header">
+                    <h1>System Protocol</h1>
+                    <p>Interface configuration and database management</p>
+                </header>
+                <div class="card">
+                    <div class="card-body">
+                        <div class="setting-item"
+                            style="padding: 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);">
+                            <div>
+                                <strong>Clear Registry</strong>
+                                <p style="color: var(--text-muted);">Permanently erase all historical scans and PDF
+                                    reports</p>
+                            </div>
+                            <button class="btn-solid" style="width: auto; background: var(--danger);"
+                                onclick="purgeRegistry()">Purge Database</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Feedback Toast -->
+    <div id="toast" class="toast-box">
+        <i class="fa-solid fa-bell"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <script>
+        const dropArea = document.getElementById('drop-area');
+        const fileIn = document.getElementById('image-in');
+        const pWrap = document.getElementById('p-wrap');
+        const imgPre = document.getElementById('img-preview');
+        const prompt = document.querySelector('.prompt');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const form = document.getElementById('exam-form');
+
+        // Initialize Date
+        document.getElementById('p-date').valueAsDate = new Date();
+
+        // Disease Severity Color Mapping
+        function getSeverityClass(diagnosis) {
+            const diagLower = diagnosis.toLowerCase();
+
+            // RED - Critical/High Risk (CHECK FIRST - HIGHEST PRIORITY)
+            const criticalKeywords = [
+                'glaucoma', 'cataract', 'severe', 'proliferative',
+                'critical', 'high risk', 'emergency', 'advanced',
+                'neuropathy', 'detachment', 'hemorrhage'
+            ];
+
+            for (const keyword of criticalKeywords) {
+                if (diagLower.includes(keyword)) {
+                    return 'severity-critical';
+                }
+            }
+
+            // GREEN - Normal/Healthy (CHECK SECOND)
+            const normalKeywords = [
+                'healthy', 'normal', 'no dr', 'physiological',
+                'baseline', 'clear', 'no abnormal'
+            ];
+
+            for (const keyword of normalKeywords) {
+                if (diagLower.includes(keyword)) {
+                    return 'severity-normal';
+                }
+            }
+
+            // BLUE - Moderate/Monitor (DEFAULT FOR EVERYTHING ELSE)
+            // Includes: Mild DR, Myopia, Hypertension, Early conditions, Moderate
+            return 'severity-moderate';
+        }
+
+        // Navigation
+        function switchSection(id, btn) {
+            document.querySelectorAll('.view-state').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('sec-' + id).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        // Eye Selection Utility
+        function selectEye(side) {
+            const od = document.getElementById('opt-od');
+            const os = document.getElementById('opt-os');
+            const odInput = od.querySelector('input');
+            const osInput = os.querySelector('input');
+
+            if (side === 'OD') {
+                od.classList.add('active');
+                os.classList.remove('active');
+                od.querySelector('i').className = 'fa-solid fa-circle-check';
+                os.querySelector('i').className = 'fa-regular fa-circle';
+                odInput.checked = true;
+            } else {
+                os.classList.add('active');
+                od.classList.remove('active');
+                os.querySelector('i').className = 'fa-solid fa-circle-check';
+                od.querySelector('i').className = 'fa-regular fa-circle';
+                osInput.checked = true;
+            }
+            validateForm();
+        }
+
+        // Toasts
+        function notify(msg, err = false) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            t.classList.toggle('err', err);
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 4000);
+        }
+
+        // File Selection Logic
+        dropArea.onclick = () => fileIn.click();
+        dropArea.ondragover = (e) => { e.preventDefault(); dropArea.classList.add('dragging'); };
+        dropArea.ondragleave = () => dropArea.classList.remove('dragging');
+        dropArea.ondrop = (e) => {
+            e.preventDefault();
+            dropArea.classList.remove('dragging');
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        };
+
+        fileIn.onchange = () => { if (fileIn.files[0]) handleFile(fileIn.files[0]); };
+
+        function handleFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imgPre.src = e.target.result;
+                pWrap.style.display = 'block';
+                prompt.style.display = 'none';
+                validateForm();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearImage(e) {
+            e.stopPropagation();
+            fileIn.value = '';
+            pWrap.style.display = 'none';
+            prompt.style.display = 'flex';
+            validateForm();
+        }
+
+        form.oninput = validateForm;
+        function validateForm() {
+            const name = document.getElementById('p-name').value.trim();
+            const age = document.getElementById('p-age').value;
+            const pid = document.getElementById('p-pid').value.trim();
+            const hasImg = fileIn.files.length > 0;
+            analyzeBtn.disabled = !(name && age && pid && hasImg);
+        }
+
+        function switchResult(state) {
+            const card = document.getElementById('results-card');
+            card.querySelectorAll('.view-state').forEach(s => s.classList.remove('active'));
+            card.querySelector('#res-' + state).classList.add('active');
+        }
+
+        function resetWorkflow() {
+            form.reset();
+            selectEye('OD');
+            clearImage({ stopPropagation: () => { } });
+            switchResult('empty');
+            document.getElementById('p-date').valueAsDate = new Date();
+        }
+
+        // Animate Confidence Gauge
+        function animateConfidenceGauge(percentage) {
+            const circle = document.getElementById('progress-circle');
+            const circumference = 2 * Math.PI * 52;
+            const offset = circumference - (percentage / 100) * circumference;
+
+            setTimeout(() => {
+                circle.style.strokeDashoffset = offset;
+            }, 100);
+        }
+
+        // Render Top Predictions
+        function renderTopPredictions(signals) {
+            const container = document.getElementById('top-predictions');
+            container.innerHTML = '';
+
+            signals.slice(0, 3).forEach((signal, index) => {
+                const className = signal.class.replace(/_/g, ' ').toUpperCase();
+                const percentage = (signal.conf * 100).toFixed(1);
+
+                const item = document.createElement('div');
+                item.className = 'prediction-item';
+                item.innerHTML = `
+                    <div class="prediction-label">
+                        <span>${index + 1}. ${className}</span>
+                        <span>${percentage}%</span>
+                    </div>
+                    <div class="prediction-bar">
+                        <div class="prediction-bar-fill" style="width: 0%" data-width="${percentage}%"></div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+
+            // Animate bars
+            setTimeout(() => {
+                document.querySelectorAll('.prediction-bar-fill').forEach(bar => {
+                    bar.style.width = bar.getAttribute('data-width');
+                });
+            }, 200);
+        }
+
+        // Core Execution
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            switchResult('loading');
+
+            const fd = new FormData();
+            fd.append('name', document.getElementById('p-name').value);
+            fd.append('age', document.getElementById('p-age').value);
+            fd.append('gender', document.getElementById('p-gender').value);
+            fd.append('pid', document.getElementById('p-pid').value);
+            fd.append('side', document.querySelector('input[name="eye_side"]:checked').value);
+            fd.append('date', document.getElementById('p-date').value);
+            fd.append('file', fileIn.files[0]);
+
+            try {
+                const res = await fetch('/predict', { method: 'POST', body: fd });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    // Update Diagnosis
+                    document.getElementById('res-diag').innerText = data.prediction.toUpperCase();
+
+                    // Apply Severity Color Coding
+                    const severityClass = getSeverityClass(data.prediction);
+                    const header = document.getElementById('res-header');
+                    header.className = 'result-header ' + severityClass;
+
+                    // Update Eye Side Display
+                    document.getElementById('eye-side-display').innerText =
+                        document.querySelector('input[name="eye_side"]:checked').value;
+
+                    // Update Confidence Gauge
+                    const confValue = parseFloat(data.confidence);
+                    document.getElementById('res-conf').innerText = confValue + '%';
+
+                    // Update Progress Ring Color Based on Severity
+                    const progressCircle = document.getElementById('progress-circle');
+                    if (severityClass === 'severity-normal') {
+                        progressCircle.style.stroke = 'url(#gradient-normal)';
+                    } else if (severityClass === 'severity-critical') {
+                        progressCircle.style.stroke = 'url(#gradient-critical)';
+                    } else {
+                        progressCircle.style.stroke = 'url(#gradient-moderate)';
+                    }
+
+                    animateConfidenceGauge(confValue);
+
+                    // Update Confidence Badge (Severity-Aware)
+                    const badge = document.getElementById('conf-badge');
+
+                    // High confidence - use severity color
+                    if (confValue >= 90) {
+                        badge.className = 'status-badge';
+                        if (severityClass === 'severity-normal') {
+                            badge.style.background = 'rgba(16, 185, 129, 0.2)';
+                            badge.style.color = 'var(--severity-normal)';
+                            badge.style.border = '1px solid var(--severity-normal)';
+                        } else if (severityClass === 'severity-critical') {
+                            badge.style.background = 'rgba(239, 68, 68, 0.2)';
+                            badge.style.color = 'var(--severity-critical)';
+                            badge.style.border = '1px solid var(--severity-critical)';
+                        } else {
+                            badge.style.background = 'rgba(59, 130, 246, 0.2)';
+                            badge.style.color = 'var(--severity-moderate)';
+                            badge.style.border = '1px solid var(--severity-moderate)';
+                        }
+                        badge.innerHTML = '<i class="fa-solid fa-shield-check"></i><span>HIGH CONFIDENCE</span>';
+                    } else if (confValue >= 70) {
+                        badge.className = 'status-badge';
+                        badge.style.background = 'rgba(59, 130, 246, 0.2)';
+                        badge.style.color = 'var(--severity-moderate)';
+                        badge.style.border = '1px solid var(--severity-moderate)';
+                        badge.innerHTML = '<i class="fa-solid fa-shield"></i><span>MODERATE CONFIDENCE</span>';
+                    } else {
+                        badge.className = 'status-badge';
+                        badge.style.background = 'rgba(239, 68, 68, 0.2)';
+                        badge.style.color = 'var(--severity-critical)';
+                        badge.style.border = '1px solid var(--severity-critical)';
+                        badge.innerHTML = '<i class="fa-solid fa-shield-exclamation"></i><span>LOW CONFIDENCE</span>';
+                    }
+
+                    // Render Top 3 Predictions
+                    if (data.raw_probs && data.raw_probs.length > 0) {
+                        const signals = data.raw_probs.map(p => {
+                            const [cls, val] = p.split(':');
+                            return { class: cls, conf: parseFloat(val) };
+                        });
+                        renderTopPredictions(signals);
+                    }
+
+                    // Update Images
+                    document.getElementById('res-img-orig').src = URL.createObjectURL(fileIn.files[0]);
+                    document.getElementById('res-img-heat').src = data.heatmap_url;
+
+                    // Update Clinical Details
+                    document.getElementById('res-findings').innerText = data.info.desc;
+                    document.getElementById('res-etiology').innerText = data.info.etiology;
+                    document.getElementById('res-causes').innerText = data.info.causes;
+                    document.getElementById('res-risk').innerText = data.info.risk;
+                    document.getElementById('res-plan').innerText = data.info.plan;
+                    document.getElementById('res-precautions').innerText = data.info.precautions;
+
+                    // Forensic Data
+                    document.getElementById('res-raw-idx').innerText = data.class_idx;
+                    const m = data.info.metrics;
+                    document.getElementById('m-brightness').innerText = `B: ${m.brightness}`;
+                    document.getElementById('m-contrast').innerText = `C: ${m.contrast}`;
+                    document.getElementById('m-sharpness').innerText = `S: ${m.sharpness}`;
+
+                    document.getElementById('res-raw-probs').innerHTML = data.raw_probs.map(p => {
+                        const [cls, val] = p.split(':');
+                        return `<div style="display:flex;justify-content:space-between"><span>${cls.replace('_', ' ')}:</span> <b>${(parseFloat(val) * 100).toFixed(2)}%</b></div>`;
+                    }).join('');
+
+                    document.getElementById('pdf-link').href = data.report_url;
+
+                    switchResult('success');
+                    notify('Clinical analysis finalized successfully.');
+                } else {
+                    switchResult('empty');
+                    notify(data.message || 'Validation error during scan.', true);
+                }
+            } catch (err) {
+                switchResult('empty');
+                notify('Institutional server junction fault.', true);
+            }
+        };
+
+        async function loadHistory(btn) {
+            switchSection('records', btn);
+            const container = document.getElementById('history-container');
+            container.innerHTML = '<p style="text-align: center; padding: 2rem;">Synchronizing Database...</p>';
+
+            try {
+                const res = await fetch('/history');
+                const data = await res.json();
+                container.innerHTML = '';
+
+                if (!data.length) {
+                    container.innerHTML = '<p style="text-align: center; padding: 2rem; color: var(--text-muted);">No historical records detected.</p>';
+                    return;
+                }
+
+                data.forEach(h => {
+                    const div = document.createElement('div');
+                    div.className = 'h-item';
+                    div.innerHTML = `
+                        <div class="h-meta">
+                            <b>${h.name} <small>(${h.id})</small></b>
+                            <span>Examined on ${h.date}</span>
+                        </div>
+                        <div class="h-status">
+                            <span class="tag ${h.prediction.includes('Healthy') ? '' : 'tag-warn'}">${h.prediction}</span>
+                            <div style="margin-top: 0.25rem;">
+                                <a href="${h.report}" target="_blank" style="font-size: 0.8rem; color: var(--primary);">Reference PDF</a>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+            } catch (err) {
+                container.innerHTML = '<p style="color: var(--danger);">Registry sync failed.</p>';
+            }
+        }
+
+        async function purgeRegistry() {
+            if (confirm('CRITICAL ACTION: Permanently erase all diagnostic history?')) {
+                const res = await fetch('/clear-history', { method: 'POST' });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    notify('Clinical database purged.');
+                    loadHistory(document.querySelector('.nav-item:nth-child(2)'));
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>

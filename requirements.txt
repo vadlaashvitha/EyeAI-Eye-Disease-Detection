@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+python-multipart
+torch
+torchvision
+torchaudio
+kaggle
+pandas
+numpy
+pillow
+scikit-learn
+matplotlib
+opencv-python
+grad-cam
